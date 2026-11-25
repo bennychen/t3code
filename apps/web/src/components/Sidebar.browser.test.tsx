@@ -15,6 +15,7 @@ import {
 import * as ThreadUndo from "@t3tools/client-runtime/state/thread-undo";
 import * as shelfHooks from "../state/olderSettledShelf";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   DEFAULT_CLIENT_SETTINGS,
   EnvironmentId,
@@ -48,6 +49,7 @@ import {
   useServerConfigs,
 } from "../state/entities";
 import { useEnvironmentIdentities } from "../state/environments";
+import * as entities from "../state/entities";
 import { useOrchestrationCommand } from "../state/use-orchestration-command";
 import { useThreadRunningTerminalIds } from "../state/terminalSessions";
 import { useTerminalUiStateStore } from "../terminalUiStateStore";
@@ -225,6 +227,51 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
     title: `Thread ${index}`,
   });
 }
+
+it("opens the session board from the sidebar with Working and collapsed Settled sessions", async () => {
+  const previousSettings = getClientSettings();
+  using cleanup = new DisposableStack();
+  cleanup.defer(() => __setClientSettingsForTests(previousSettings));
+  __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: false });
+  const activeProject = project("board-project");
+  const otherProject = project("other-project");
+  const active = threadShell(activeProject.id, 1);
+  const running = asLaunchingThread(threadShell(activeProject.id, 2));
+  const settled = { ...threadShell(otherProject.id, 3), settledOverride: "settled" as const };
+  using _projects = vi
+    .spyOn(entities, "useProjects")
+    .mockReturnValue([activeProject, otherProject]);
+  using _threads = vi
+    .spyOn(entities, "useQuietThreadShells")
+    .mockReturnValue([active, running, settled]);
+  using _configs = vi
+    .spyOn(entities, "useServerConfigs")
+    .mockReturnValue(
+      new Map([
+        [
+          activeProject.environmentId,
+          { environment: { capabilities: {} }, scratchWorkspaceRoot: null } as unknown as EnvironmentServerConfig,
+        ],
+      ]),
+    );
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
+    </SidebarProvider>,
+  );
+
+  await userEvent.click(screen.getByRole("button", { name: "Session board" }));
+  const dialog = page.getByRole("dialog", { name: "Session board" });
+  for (const [name, thread] of [
+    ["Active", active],
+    ["Working", running],
+    ["Settled", settled],
+  ] as const) {
+    await expect
+      .element(dialog.getByRole("region", { name }).getByRole("button", { name: thread.title }))
+      .toBeVisible();
+  }
+});
 
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
