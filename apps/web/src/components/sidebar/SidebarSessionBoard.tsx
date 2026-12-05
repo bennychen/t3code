@@ -64,19 +64,19 @@ export function SidebarSessionBoard({
   const lanes = [
     {
       status: "working",
-      name: gt("Working", { $context: "session board column" }),
+      name: gt({ context: "session board column" })`Working`,
       icon: LoaderCircleIcon,
       tone: "text-info-foreground",
     },
     {
       status: "active",
-      name: gt("Active", { $context: "session board column" }),
+      name: gt({ context: "session board column" })`Active`,
       icon: CircleDotIcon,
       tone: "text-muted-foreground",
     },
     {
       status: "settled",
-      name: gt("Settled", { $context: "session board column" }),
+      name: gt({ context: "session board column" })`Settled`,
       icon: CircleCheckIcon,
       tone: "text-success-foreground",
     },
@@ -104,9 +104,9 @@ export function SidebarSessionBoard({
     >
       <DialogPopup className="sm:h-[min(74dvh,52rem)] sm:max-w-6xl">
         <DialogHeader className="shrink-0">
-          <DialogTitle>{gt("Session board")}</DialogTitle>
+          <DialogTitle>{gt`Session board`}</DialogTitle>
           <DialogDescription>
-            {gt("Move sessions between Active and Settled. Working updates as agents run.")}
+            {gt`Move sessions between Active and Settled. Working updates as agents run.`}
           </DialogDescription>
         </DialogHeader>
         <div className="grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-y-auto px-4 pb-4 md:grid-cols-3 md:grid-rows-[minmax(0,1fr)] md:overflow-y-hidden md:px-6 md:pb-6">
@@ -142,7 +142,7 @@ export function SidebarSessionBoard({
                 <div className="space-y-2 p-2.5 md:min-h-0 md:flex-1 md:overflow-y-auto">
                   {laneCards.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-border/80 px-3 py-6 text-center text-sm text-muted-foreground">
-                      {gt("No sessions", { $context: "empty session board column" })}
+                      {gt({ context: "empty session board column" })`No sessions`}
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -193,8 +193,8 @@ export function SidebarSessionBoard({
                                   variant="ghost-muted"
                                   aria-label={
                                     destination === "settled"
-                                      ? gt("Settle {title}", { title: card.title })
-                                      : gt("Return {title} to Active", { title: card.title })
+                                      ? gt`Settle ${{ title: card.title }}`
+                                      : gt`Return ${{ title: card.title }} to Active`
                                   }
                                   ref={(button) => {
                                     const pending = restoreFocus.current;
@@ -218,9 +218,7 @@ export function SidebarSessionBoard({
                                     onMoveSession(card.id, destination);
                                   }}
                                 >
-                                  {destination === "settled"
-                                    ? gt("Settle")
-                                    : gt("Return to Active")}
+                                  {destination === "settled" ? gt`Settle` : gt`Return to Active`}
                                 </Button>
                               </div>
                             )}
@@ -238,10 +236,10 @@ export function SidebarSessionBoard({
                       onClick={olderSettled.onShowMore}
                     >
                       {olderSettled.loading
-                        ? gt("Loading older sessions…")
+                        ? gt`Loading older sessions…`
                         : olderSettled.failed
-                          ? gt("Retry loading older sessions")
-                          : gt("Show older sessions")}
+                          ? gt`Retry loading older sessions`
+                          : gt`Show older sessions`}
                     </Button>
                   )}
                 </div>

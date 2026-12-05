@@ -244,16 +244,17 @@ it("opens the session board from the sidebar with Working and collapsed Settled 
   using _threads = vi
     .spyOn(entities, "useQuietThreadShells")
     .mockReturnValue([active, running, settled]);
-  using _configs = vi
-    .spyOn(entities, "useServerConfigs")
-    .mockReturnValue(
-      new Map([
-        [
-          activeProject.environmentId,
-          { environment: { capabilities: {} }, scratchWorkspaceRoot: null } as unknown as EnvironmentServerConfig,
-        ],
-      ]),
-    );
+  using _configs = vi.spyOn(entities, "useServerConfigs").mockReturnValue(
+    new Map([
+      [
+        activeProject.environmentId,
+        {
+          environment: { capabilities: {} },
+          scratchWorkspaceRoot: null,
+        } as unknown as EnvironmentServerConfig,
+      ],
+    ]),
+  );
   await using screen = await render(
     <SidebarProvider>
       <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />

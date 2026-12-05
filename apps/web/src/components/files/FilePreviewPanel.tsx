@@ -1593,7 +1593,7 @@ function FilePreviewPanelContent({
         : null;
   const downloadFile = useFileDownload(environmentId);
   // PDFs, large text, and binary or document files render their own Save button.
-  const rendersOwnSave = isPdf || showsLargeText || rendersDocumentPreview;
+  const rendersOwnSave = isPdf || showsLargeText || rendersDocumentPreview || canSaveTextFile;
   const handleSave =
     downloadFile && previewPath !== null && absolutePath !== null && !rendersOwnSave
       ? () => downloadFile(cwd, absolutePath)

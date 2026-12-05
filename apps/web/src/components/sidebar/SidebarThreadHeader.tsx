@@ -131,7 +131,7 @@ export function SidebarThreadHeader({
       <div className="flex shrink-0 items-center">
         {hasProjects ? projectScope : null}
         <SidebarHeaderIconButton
-          label={gt("Session board")}
+          label={gt`Session board`}
           aria-haspopup="dialog"
           onClick={onOpenSessionBoard}
         >

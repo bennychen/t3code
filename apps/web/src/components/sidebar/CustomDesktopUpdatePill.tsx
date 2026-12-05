@@ -40,17 +40,17 @@ function notifyStatus({ state, latestTag, message }: CustomUpdateStatus) {
   if (state === "preparing") {
     toastManager.add({
       type: "info",
-      title: m(msg("Preparing custom update {version}", { version: latestTag })),
+      title: m(msg`Preparing custom update ${{ version: latestTag }}`),
     });
   } else if (state === "ready") {
     toastManager.add({
       type: "success",
-      title: m(msg("Custom update {version} is ready to test", { version: latestTag })),
+      title: m(msg`Custom update ${{ version: latestTag }} is ready to test`),
     });
   } else {
     toastManager.add({
       type: "error",
-      title: m(msg("Could not prepare custom update {version}", { version: latestTag })),
+      title: m(msg`Could not prepare custom update ${{ version: latestTag }}`),
       ...(message && { description: message }),
     });
   }
@@ -117,26 +117,26 @@ export function CustomDesktopUpdatePill() {
       const response = await fetch(REVEAL_URL, { method: "POST", headers: UPDATE_HEADERS });
       if (response.status !== 204) throw new Error("The staged update could not be opened");
     } catch {
-      toastManager.add({ type: "error", title: gt("Could not open the staged update") });
+      toastManager.add({ type: "error", title: gt`Could not open the staged update` });
     }
   };
 
   const state = unavailable ? "unavailable" : (status?.state ?? "checking");
-  const latestVersion = status?.latestTag ?? gt("new release");
+  const latestVersion = status?.latestTag ?? gt`new release`;
   const label = (() => {
     switch (state) {
       case "unavailable":
-        return gt("Custom update service is unavailable");
+        return gt`Custom update service is unavailable`;
       case "checking":
-        return gt("Checking for updates…");
+        return gt`Checking for updates…`;
       case "up-to-date":
-        return gt("Up to date");
+        return gt`Up to date`;
       case "preparing":
-        return gt("Preparing custom update {version}", { version: latestVersion });
+        return gt`Preparing custom update ${{ version: latestVersion }}`;
       case "ready":
-        return gt("Custom update {version} is ready to test", { version: latestVersion });
+        return gt`Custom update ${{ version: latestVersion }} is ready to test`;
       case "error":
-        return gt("Custom update preparation failed");
+        return gt`Custom update preparation failed`;
     }
   })();
   const attentionNeeded = state === "error" || state === "unavailable";
@@ -146,7 +146,7 @@ export function CustomDesktopUpdatePill() {
     <SidebarMenuItem className="ml-auto shrink-0">
       <Popover>
         <PopoverTrigger
-          aria-label={gt("Custom T3 Code updates")}
+          aria-label={gt`Custom T3 Code updates`}
           title={label}
           render={<Button size="icon-sm-pill" variant="ghost-muted" />}
         >
@@ -168,7 +168,7 @@ export function CustomDesktopUpdatePill() {
           </p>
           {status?.currentVersion ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              {gt("Installed version {version}", { version: status.currentVersion })}
+              {gt`Installed version ${{ version: status.currentVersion }}`}
             </p>
           ) : null}
           {state === "error" && status?.message ? (
