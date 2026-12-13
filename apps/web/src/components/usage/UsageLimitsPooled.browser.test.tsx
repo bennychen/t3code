@@ -2,7 +2,8 @@ import { RegistryContext } from "@effect/atom-react";
 import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { expect, it } from "vite-plus/test";
+import { CHATGPT_USAGE_URL } from "@t3tools/shared/usageLimits";
+import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
@@ -87,4 +88,138 @@ it.each([
     default: await popoverBadge(/12% left/, "12%"),
     second: await popoverBadge(/100% left/, "100%"),
   }).toEqual({ default: defaultBadge, second: secondBadge });
+});
+
+const checkedAt = "2026-10-25T16:00:00.000Z";
+
+function managedChatGpt(instanceId: string, displayName: string): ServerProvider {
+  return {
+    instanceId: ProviderInstanceId.make(instanceId),
+    driver: ProviderDriverKind.make("codex"),
+    displayName,
+    enabled: true,
+    installed: true,
+    version: "0.164.0",
+    status: "ready",
+    auth: { status: "authenticated" },
+    checkedAt,
+    models: [],
+    slashCommands: [],
+    skills: [],
+    usageLimits: {
+      checkedAt,
+      windows: [],
+      unavailable: { reason: "unsupported", message: "Track usage in ChatGPT." },
+      externalUsage: { label: "ChatGPT usage", url: CHATGPT_USAGE_URL },
+    },
+  };
+}
+
+describe("UsageLimitsPooled ChatGPT usage card", () => {
+  it("names the managed connections it covers", async () => {
+    const presentations = new Map([
+      [
+        EnvironmentId.make("desk"),
+        {
+          entry: { target: { label: "Desk" } },
+          serverConfig: {
+            providers: [
+              managedChatGpt("chatgpt_work", "ChatGPT Work"),
+              managedChatGpt("chatgpt_personal", "ChatGPT Personal"),
+            ],
+          },
+        },
+      ],
+    ]);
+    await using screen = await render(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse(checkedAt)} />,
+    );
+
+    await expect
+      .element(screen.getByText("ChatGPT Work on Desk, ChatGPT Personal on Desk"))
+      .toBeVisible();
+    await expect.element(screen.getByText(/View your usage in ChatGPT/)).toBeVisible();
+  });
+});
+
+describe("UsageLimitsPooled next refill", () => {
+  it("skips elapsed resets while waiting for refreshed account data", async () => {
+    function account(instanceId: string, usedPercent: number, resetsAt: string): ServerProvider {
+      return {
+        ...managedChatGpt(instanceId, instanceId),
+        usageLimits: {
+          checkedAt,
+          windows: [{ id: "weekly", label: "Weekly", kind: "weekly", usedPercent, resetsAt }],
+        },
+      };
+    }
+    const presentations = new Map([
+      [
+        EnvironmentId.make("desk"),
+        {
+          entry: { target: { label: "Desk" } },
+          serverConfig: {
+            providers: [
+              account("Work", 20, "2026-10-25T17:00:00.000Z"),
+              account("Personal", 60, "2026-10-25T18:00:00.000Z"),
+            ],
+          },
+        },
+      ],
+    ]);
+    await using screen = await render(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse("2026-10-25T17:30:00Z")} />,
+    );
+    await expect.element(screen.getByText("↻ +30%", { exact: true })).toBeVisible();
+    await expect.element(screen.getByText("↻ +30% in 30m")).toBeVisible();
+
+    await screen.rerender(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse("2026-10-25T18:00:00Z")} />,
+    );
+    await expect.element(screen.getByText(/^↻ \+\d+%$/)).not.toBeInTheDocument();
+  });
+});
+
+describe("UsageLimitsPooled Antigravity display order", () => {
+  it("shows both Gemini windows before the shared Claude and GPT windows", async () => {
+    const provider: ServerProvider = {
+      ...managedChatGpt("antigravity", "Antigravity"),
+      driver: ProviderDriverKind.make("antigravity"),
+      usageLimits: {
+        checkedAt,
+        windows: [
+          { id: "3p-5h", label: "Claude & GPT (shared) · 5-hour", kind: "session", usedPercent: 1 },
+          { id: "gemini-5h", label: "Gemini · 5-hour", kind: "session", usedPercent: 8 },
+          {
+            id: "3p-weekly",
+            label: "Claude & GPT (shared) · Weekly",
+            kind: "weekly",
+            usedPercent: 2,
+          },
+          { id: "gemini-weekly", label: "Gemini · Weekly", kind: "weekly", usedPercent: 9 },
+        ],
+      },
+    };
+    const presentations = new Map([
+      [
+        EnvironmentId.make("desk"),
+        { entry: { target: { label: "Desk" } }, serverConfig: { providers: [provider] } },
+      ],
+    ]);
+    await using screen = await render(
+      <UsageLimitsPooled presentations={presentations} now={Date.parse(checkedAt)} />,
+    );
+
+    expect(
+      screen
+        .getByText(/^(?:Gemini|Claude & GPT \(shared\)) · (?:5-hour|Weekly)$/)
+        .elements()
+        .map((label) => label.textContent),
+    ).toEqual([
+      "Gemini · 5-hour",
+      "Gemini · Weekly",
+      "Claude & GPT (shared) · 5-hour",
+      "Claude & GPT (shared) · Weekly",
+    ]);
+  });
 });
